@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMI Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+      margin: 0; padding: 0;
+    }
+    .container {
+      max-width: 800px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h2 { text-align: center; margin-bottom: 20px; }
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    label { flex: 1; font-weight: bold; }
+    input {
+      flex: 2;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover { background: #0056b3; }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f9f9f9;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .result h3 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>EMI Calculator</h2>
+
+    <div class="row">
+      <label>Product Amount:</label>
+      <input type="number" id="product" value="100000">
+    </div>
+
+    <div class="row">
+      <label>Margin Money:</label>
+      <input type="number" id="margin" value="25000">
+    </div>
+
+    <div class="row">
+      <label>Processing Fee %:</label>
+      <input type="number" id="process" value="2.5">
+    </div>
+
+    <div class="row">
+      <label>Stamp Charges:</label>
+      <input type="number" id="stamp" value="500">
+    </div>
+
+    <div class="row">
+      <label>Hypothecation Charges:</label>
+      <input type="number" id="hypo" value="1000">
+    </div>
+
+    <div class="row">
+      <label>Insurance (₹):</label>
+      <input type="number" id="insuranceFixed" value="0">
+      <label>Insurance %:</label>
+      <input type="number" id="insurancePercent" value="0">
+    </div>
+
+    <div class="row">
+      <label>Other Charges (₹):</label>
+      <input type="number" id="other" value="0">
+    </div>
+
+    <div class="row">
+      <label>Annual Interest Rate %:</label>
+      <input type="number" id="rate" value="12">
+    </div>
+
+    <div class="row">
+      <label>Tenure (months):</label>
+      <input type="number" id="months" value="24">
+    </div>
+
+    <button onclick="calculateEMI()">Calculate</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    function calculateIRR(pv, emi, months) {
+      let rate = 0.01;
+      for (let i = 0; i < 100; i++) {
+        let npv = pv;
+        for (let j = 1; j <= months; j++) {
+          npv -= emi / Math.pow(1 + rate, j);
+        }
+        if (Math.abs(npv) < 0.01) break;
+        rate += npv / (pv * months);
+      }
+      return rate * 12 * 100;
+    }
+
+    function calculateEMI() {
+      const product = parseFloat(document.getElementById('product').value);
+      const margin = parseFloat(document.getElementById('margin').value);
+      const process = parseFloat(document.getElementById('process').value);
+      const stamp = parseFloat(document.getElementById('stamp').value);
+      const hypo = parseFloat(document.getElementById('hypo').value);
+      const insuranceFixed = parseFloat(document.getElementById('insuranceFixed').value);
+      const insurancePercent = parseFloat(document.getElementById('insurancePercent').value);
+      const other = parseFloat(document.getElementById('other').value);
+      const rate = parseFloat(document.getElementById('rate').value);
+      const months = parseFloat(document.getElementById('months').value);
+
+      const remaining = product - margin;
+      const processFee = remaining * (process / 100);
+      const insurance = insuranceFixed + (remaining * (insurancePercent / 100));
+
+      const downPayment = margin + processFee + stamp + hypo + insurance;
+      const interest = remaining * (rate / 100) * (months / 12);
+
+      const repayable = remaining + interest;
+      const emi = (repayable / months) + other;
+
+      const totalViaEMIs = emi * months;
+      const totalPaid = downPayment + totalViaEMIs;
+      const extraCost = totalPaid - product;
+
+      const ltv = (remaining / product) * 100;
+      const irr = calculateIRR(remaining, emi, months);
+
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = `
+        <h3>Result:</h3>
+        <p><strong>Loan Amount:</strong> ₹${remaining.toFixed(2)}</p>
+        <p><strong>Processing Fee:</strong> ₹${processFee.toFixed(2)}</p>
+        <p><strong>Insurance:</strong> ₹${insurance.toFixed(2)}</p>
+        <p><strong>Total Down Payment:</strong> ₹${downPayment.toFixed(2)}</p>
+        <p><strong>Monthly EMI:</strong> ₹${emi.toFixed(2)}</p>
+        <p><strong>Total Interest:</strong> ₹${interest.toFixed(2)}</p>
+        <p><strong>Total Paid by Customer:</strong> ₹${totalPaid.toFixed(2)}</p>
+        <p><strong>Extra Cost to Customer:</strong> ₹${extraCost.toFixed(2)}</p>
+        <p><strong>LTV:</strong> ${ltv.toFixed(2)}%</p>
+        <p><strong>Effective IRR:</strong> ${irr.toFixed(2)}%</p>
+      `;
+    }
+  </script>
+</body>
+</html>
